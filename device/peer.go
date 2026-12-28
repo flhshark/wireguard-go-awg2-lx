@@ -482,7 +482,9 @@ func (peer *Peer) resolveEndpoints() []conn.Endpoint {
 
 // sendHandshakeBuffers sends buffers to the peer's current endpoint and every
 // candidate. It succeeds when at least one endpoint accepted the send.
-func (peer *Peer) sendHandshakeBuffers(buffers [][]byte, candidates []conn.Endpoint, verbatim bool) error {
+//
+// lx: chosen, if not nil, takes the place of them all (sing-box-lx SPEC 212).
+func (peer *Peer) sendHandshakeBuffers(buffers [][]byte, candidates, chosen []conn.Endpoint, verbatim bool) error {
 	peer.device.net.RLock()
 	defer peer.device.net.RUnlock()
 
@@ -510,6 +512,9 @@ func (peer *Peer) sendHandshakeBuffers(buffers [][]byte, candidates []conn.Endpo
 		if !duplicate {
 			endpoints = append(endpoints, candidate)
 		}
+	}
+	if chosen != nil { // lx
+		endpoints = chosen
 	}
 	if len(endpoints) == 0 {
 		return errors.New("no known endpoint for peer")

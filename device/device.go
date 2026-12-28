@@ -70,6 +70,7 @@ type Device struct {
 	peerStateFn        atomic.Pointer[PeerSessionStateFunc]     // observes peer session state changes, nil if unset
 	priorityMsgFn      atomic.Pointer[PeerPriorityMessageFunc]  // returns a priority message to be sent around session establishment, nil if unset
 	endpointResolverFn atomic.Pointer[PeerEndpointResolverFunc] // resolves candidate endpoints on handshake initiation, nil if unset
+	handshakeChoiceFn  atomic.Pointer[HandshakeChoiceFunc]      // lx: sing-box-lx SPEC 212, nil if unset
 
 	rate struct {
 		underLoadUntil atomic.Int64

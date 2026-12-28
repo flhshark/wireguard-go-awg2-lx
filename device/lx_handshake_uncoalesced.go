@@ -34,11 +34,12 @@ import (
 //
 // lx: SPEC 101
 func (peer *Peer) sendHandshakeDatagrams(buffers [][]byte, candidates []conn.Endpoint) error {
+	chosen := peer.chooseHandshakeEndpoints(candidates)
 	for i := range buffers {
 		var err error
 		verbatim := i < len(buffers)-1
 		if len(candidates) > 0 {
-			err = peer.sendHandshakeBuffers(buffers[i:i+1], candidates, verbatim)
+			err = peer.sendHandshakeBuffers(buffers[i:i+1], candidates, chosen, verbatim)
 		} else {
 			err = peer.sendBuffers(buffers[i:i+1], verbatim)
 		}
