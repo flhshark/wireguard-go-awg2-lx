@@ -28,7 +28,7 @@ func TestBindFamilyUnavailableDefault(t *testing.T) {
 		{"EADDRINUSE", syscall.EADDRINUSE, false},
 	}
 	for _, c := range cases {
-		if got := bindFamilyUnavailable(c.err); got != c.want {
+		if got := isFamilyUnavailable(c.err); got != c.want {
 			t.Errorf("%s: want %v, got %v", c.name, c.want, got)
 		}
 	}

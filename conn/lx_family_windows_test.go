@@ -24,15 +24,15 @@ func TestBindFamilyUnavailableWindows(t *testing.T) {
 		err  error
 		want bool
 	}{
-		{"EAFNOSUPPORT", syscall.EAFNOSUPPORT, true},
+		{"WSAEAFNOSUPPORT", windows.WSAEAFNOSUPPORT, true},
 		{"WSAEINVAL", windows.WSAEINVAL, true},
 		{"WSAEADDRNOTAVAIL", windows.WSAEADDRNOTAVAIL, true},
 		{"wrapped WSAEINVAL", &net.OpError{Op: "listen", Err: os.NewSyscallError("setsockopt", windows.WSAEINVAL)}, true},
 		{"WSAECONNREFUSED", windows.WSAECONNREFUSED, false},
-		{"EADDRINUSE", syscall.EADDRINUSE, false},
+		{"WSAEADDRINUSE", windows.WSAEADDRINUSE, false},
 	}
 	for _, c := range cases {
-		if got := bindFamilyUnavailable(c.err); got != c.want {
+		if got := isFamilyUnavailable(c.err); got != c.want {
 			t.Errorf("%s: want %v, got %v", c.name, c.want, got)
 		}
 	}

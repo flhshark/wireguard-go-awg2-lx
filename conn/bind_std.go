@@ -204,29 +204,24 @@ again:
 	var v4pc *ipv4.PacketConn
 	var v6pc *ipv6.PacketConn
 
-	// lx: SPEC 069 — a per-family bind failure means "this family is
-	// unavailable here", not "abort the whole bind": keep the sibling socket
-	// instead of failing Open. Upstream only tolerates EAFNOSUPPORT; on
-	// Windows the external control (interface bind via IPV6_UNICAST_IF)
-	// fails with WSAEINVAL when the default adapter has IPv6 unchecked, and
-	// that error used to close the already-open v4 socket — with BindUpdate
-	// having closed the old bind first, the device was left with no sockets
-	// at all. See bindFamilyUnavailable in lx_family_{default,windows}.go.
+	// lx: SPEC 069 — a family that is unavailable here leaves the sibling socket
+	// open. Upstream does the same since fe59096 (isFamilyUnavailable); ours are
+	// WSAEADDRNOTAVAIL on Windows and the nil guards on v4conn below.
 	v4conn, v4port, err := listenNet(s.listenControl(), "udp4", port) // lx: SPEC 158 part 2 — upstream passes s.externalControl
 	// lx: SPEC 160 — a port picked by pinPort may have been taken meanwhile
-	if uport == 0 && errors.Is(err, syscall.EADDRINUSE) && tries < 100 {
+	if uport == 0 && errors.Is(err, errAddrInUse) && tries < 100 {
 		tries++
 		goto again
 	}
 	if err == nil {
 		port = v4port
-	} else if !bindFamilyUnavailable(err) {
+	} else if !isFamilyUnavailable(err) {
 		return nil, 0, err
 	}
 
 	// Listen on the same port as we're using for ipv4.
 	v6conn, v6port, err := listenNet(s.listenControl(), "udp6", port) // lx: SPEC 158 part 2 — as above
-	if uport == 0 && errors.Is(err, syscall.EADDRINUSE) && tries < 100 {
+	if uport == 0 && errors.Is(err, errAddrInUse) && tries < 100 {
 		if v4conn != nil { // lx: SPEC 069 — v4 may have degraded away above
 			v4conn.Close()
 		}
@@ -235,7 +230,7 @@ again:
 	}
 	if err == nil {
 		port = v6port
-	} else if !bindFamilyUnavailable(err) {
+	} else if !isFamilyUnavailable(err) {
 		if v4conn != nil { // lx: SPEC 069 — nil-guard, same reason
 			v4conn.Close()
 		}
@@ -291,7 +286,7 @@ again:
 		s.ipv6 = v6conn
 	}
 	if len(fns) == 0 {
-		return nil, 0, syscall.EAFNOSUPPORT
+		return nil, 0, err
 	}
 	fns = s.connectedReceive(fns, v4conn, v6conn, port) // lx: SPEC 160
 	if s.egressProvider != nil {
